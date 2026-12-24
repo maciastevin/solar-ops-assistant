@@ -17,3 +17,6 @@ Finish each line with ` -> ` and proof (`[x]`) or why it doesn't apply (`[-]`).
 - [x] Evals cover right answers, refusals, permissions and actions -> evals/cases.json, six groups
 - [x] Removing a safeguard makes the evals fail -> test_suite_notices_every_missing_safeguard
 - [x] What the agent did can be traced afterwards -> audit log and the What it did panel
+- [x] Usable at phone width and on a large screen -> index.html stacks at 800px; checked in a browser at 390px and 1120px wide
+- [x] Every server request checks who the person is and what they may do -> server.py user() and state(); test_people_see_only_their_part
+- [x] Text from people or models is shown as text, never run as code -> index.html uses textContent everywhere, never innerHTML

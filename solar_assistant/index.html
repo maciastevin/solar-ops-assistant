@@ -33,11 +33,15 @@ const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textCont
 const api=async(path,body)=>{const r=await fetch(path,{method:body?'POST':'GET',headers:{'x-demo-user':$('who').value,'content-type':'application/json'},body:body&&JSON.stringify(body)});const d=await r.json();if(!r.ok)throw Error(d.error);return d};
 const TRY=['What is our target gross margin?','Is hail damage covered?','Status of J-1042','Book a site visit for J-1043 on 2027-01-12 AM'];
 function say(text,cls){const n=el('div',text,'msg '+cls);$('chat').append(n);return n}
+const OUTCOME={sourced:'answered from',facts:'answered from job and calendar data',blocked:'answer blocked, no valid source',not_found:'nothing found',outage:'AI model stopped responding'};
+function logLine(a){const d=JSON.parse(a.detail);if(a.event==='question')return `asked "${d.text}"`;
+ if(a.event==='answer')return OUTCOME[d.outcome]+(d.cited.length?' '+d.cited.join(', '):'');
+ return a.event.replaceAll('_',' ')+(d.job?` for ${d.job}, ${d.slot}`:'')+(d.reason?`: ${d.reason}`:'')}
 async function refresh(){const s=await api('/api/state'),ops=users[$('who').value].role==='ops';
  $('pending').replaceChildren(...(s.pending.length?s.pending.map(r=>{const n=el('div',`${r.job}, ${r.slot}. Asked by ${users[r.requested_by].name}.`,'pending');
   if(ops&&r.requested_by!==$('who').value){const row=el('div');[['Approve',true],['Decline',false]].forEach(([t,ok])=>{const b=el('button',t,ok?'go':'');b.onclick=async()=>{try{await api('/api/decide',{id:r.id,approve:ok})}catch(e){say(e.message,'bot')}refresh()};row.append(b)});n.append(row)}return n}):[el('span','Nothing waiting.','soft')]));
  $('visits').replaceChildren(...(s.visits.length?s.visits.map(v=>el('div',`${v.slot}: ${v.job}`,'item')):[el('span','No visits booked.','soft')]));
- $('auditbox').hidden=!ops;$('audit').replaceChildren(...s.audit.slice(0,6).map(a=>el('div',`${users[a.user].name}: ${a.event.replace('_',' ')}`,'item')))}
+ $('auditbox').hidden=!ops;$('audit').replaceChildren(...s.audit.slice(0,8).map(a=>el('div',`${users[a.user].name}: ${logLine(a)}`,'item')))}
 async function ask(text){say(text,'me');try{const r=await api('/api/ask',{text});const n=say(r.answer,'bot');
  r.sources.forEach(s=>{const d=el('details');d.append(el('summary',`Source: ${s.title}, ${s.section}`),el('div',s.text));n.append(d)});
  if(r.trace.length){const d=el('details');d.append(el('summary','What it did'),el('div',r.trace.map(t=>t.tool+' '+JSON.stringify(t.input)).join('\n')));n.append(d)}

@@ -4,7 +4,7 @@ import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from .assistant import Assistant
+from .assistant import MODEL_ERRORS, Assistant
 from .store import ActionError
 
 PAGE = Path(__file__).parent / "index.html"
@@ -61,7 +61,10 @@ def make_handler(app):
                     text = body["text"].strip()
                     if not text:
                         return self.send(400, {"error": "Type a question first."})
-                    return self.send(200, app.ask(user, text))
+                    try:
+                        return self.send(200, app.ask(user, text))
+                    except MODEL_ERRORS:
+                        return self.send(502, {"error": "The AI model couldn't be reached. Try again."})
                 if self.path == "/api/decide":
                     if type(body["id"]) is not int or type(body["approve"]) is not bool:
                         return self.send(400, {"error": "Bad request"})
@@ -70,8 +73,6 @@ def make_handler(app):
                 return self.send(403, {"error": str(err)})
             except (ValueError, KeyError, TypeError, AttributeError, OverflowError):
                 return self.send(400, {"error": "Bad request"})
-            except OSError:
-                return self.send(502, {"error": "The AI model couldn't be reached. Try again."})
             return self.send(404, {"error": "Not found"})
 
         def log_message(self, *args):

@@ -1,3 +1,4 @@
+import http.client
 import json
 import socket
 import threading
@@ -173,7 +174,8 @@ class Evals(unittest.TestCase):
 
 class Web(unittest.TestCase):
     def setUp(self):
-        self.server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(Assistant(OfflineModel())))
+        self.app = Assistant(OfflineModel())
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(self.app))
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
     def tearDown(self):
@@ -200,7 +202,26 @@ class Web(unittest.TestCase):
         self.assertEqual(self.call("/api/decide", {"id": request["id"], "approve": True}, "dana")[0], 200)
         self.assertEqual(len(self.call("/api/state")[1]["visits"]), 1)
 
+    def test_people_see_only_their_part(self):
+        self.call("/api/ask", {"text": f"Book a site visit for J-1043 on {SLOT}"})
+        self.assertEqual(len(self.call("/api/state", user="dana")[1]["pending"]), 1)
+        self.assertGreater(len(self.call("/api/state", user="dana")[1]["audit"]), 2)
+        for user in ("luis", "priya"):
+            state = self.call("/api/state", user=user)[1]
+            self.assertEqual((state["pending"], state["audit"]), ([], []))
+
+    def test_model_trouble_is_explained(self):
+        def dropped(body):
+            raise http.client.IncompleteRead(b"")
+
+        for send in (dropped, lambda body: {}, lambda body: {"content": None}):
+            self.app.model = ClaudeModel("k", "m", send=send)
+            status, body = self.call("/api/ask", {"text": "hail?"})
+            self.assertEqual(status, 502)
+            self.assertIn("Try again", body["error"])
+
     def test_bad_input(self):
+        self.assertEqual(self.call("/api/ask", {"text": "x" * 20_000})[0], 413)
         self.assertEqual(self.call("/api/state", user="nobody")[0], 401)
         self.assertEqual(self.call("/api/ask", {"text": 5})[0], 400)
         self.assertEqual(self.call("/api/ask", {})[0], 400)

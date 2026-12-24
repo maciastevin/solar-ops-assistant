@@ -1,7 +1,7 @@
 {
   "name": "Solar Ops Assistant",
   "does": "Answers staff questions from company documents, respects who may see what, and asks a manager before it books anything.",
-  "kind": "agent",
+  "kind": "agent+web-app",
   "size": "demo",
   "stage": "review",
   "test": [

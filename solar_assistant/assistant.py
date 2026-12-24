@@ -1,4 +1,5 @@
 """The agent loop, plus a check on the answer before anyone sees it."""
+import http.client
 import json
 import re
 from pathlib import Path
@@ -12,6 +13,8 @@ DATA = Path(__file__).parent.parent / "data"
 CITATION = re.compile(r"\[([a-z0-9-]+#[a-z0-9-]+)\]")
 # Left over after real citations are removed: a malformed citation, or a claim about a specific job.
 NOT_ALLOWED = re.compile(r"[\[\]#]|\bJ-?\d+", re.I)
+# Can't connect, dropped partway, or a reply that isn't in the expected shape.
+MODEL_ERRORS = (OSError, http.client.HTTPException, ValueError, KeyError, TypeError)
 OUTAGE = "The AI model stopped responding before it finished."
 KNOWN_TOOLS = {spec["name"] for spec in SPECS}
 NOT_FOUND = "I can't find that in the documents you have access to."
@@ -36,7 +39,7 @@ class Assistant:
         for _ in range(self.max_steps):
             try:
                 turn = self.model.reply(messages, SPECS)
-            except OSError:
+            except MODEL_ERRORS:
                 if not trace:
                     raise
                 outage = True  # something may already have happened, so still report it below

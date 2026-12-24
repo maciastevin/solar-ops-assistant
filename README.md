@@ -42,7 +42,7 @@ question -> model -> tool (runs as the signed-in person) -> model -> citation ch
 Five choices worth asking about:
 - **Permissions run before search ranking.** The model never receives restricted text, so no prompt can talk it out of it. Word statistics come only from visible documents too.
 - **The model can't say who it is acting for.** The server supplies the person's identity. No tool accepts one.
-- **Uncited text isn't shown.** Every paragraph must cite a section that was really retrieved. Job details and visit requests are worded by code, and model text that names a job is blocked.
+- **Uncited paragraphs aren't shown.** Each one must cite a section that was really retrieved. Job details and visit requests are worded by code, and model text containing a job number like J-1043 is blocked.
 - **Approval checks everything again.** The window, the job, the requester's role and the approver are all checked at the last moment.
 - **The log leaves out answer text.** Managers read the log, and some answers aren't theirs to see.
 
@@ -72,7 +72,7 @@ These results measure the search and the safeguards, using the keyword rules. Th
 ## Limits
 - **One known failure:** "How much can I knock off the price?" doesn't find the discount policy, because search matches words, not meaning. Meaning-based search would be the next step.
 - **Not run against live Claude yet.** The connection is tested with canned responses only.
-- **A citation shows where an answer came from.** It doesn't prove the model read the section correctly. A live model could still cite a real section and say something wrong, such as that a visit is booked. The calendar and approval list are the record to trust.
+- **A citation shows where an answer came from.** It doesn't prove the model read the section correctly. A live model could still cite a real section and say something wrong, such as that a visit is booked, or credit a made-up source in plain words. The calendar and approval list are the record to trust.
 - **Memory only by default.** Requests and the log are lost on restart unless you set `SOLAR_DB=solar.db`.
 - **Sign-in is a demo menu.** Real use needs real sign-in and a real calendar.
 
