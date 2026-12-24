@@ -21,7 +21,8 @@ Staff stop hunting through policy files or calling the office, and they can chec
 You need Python 3.10 or newer. There is nothing to install and no API key needed.
 
 ```bash
-cd projects/solar-ops-assistant
+git clone https://github.com/maciastevin/solar-ops-assistant
+cd solar-ops-assistant
 python3 -m solar_assistant        # open http://localhost:8000
 ```
 
@@ -77,4 +78,4 @@ These results measure the search and the safeguards, using the keyword rules. Th
 - **Sign-in is a demo menu.** Real use needs real sign-in and a real calendar.
 
 ## How it was built
-Built with AI (Claude) using the [Project Foundry](../../README.md) process: a written spec, a build, then an independent review by a separate agent. The reviews found several ways to get an unsourced answer past the checks. All but one were fixed and now have tests. The one that remains, a made-up source in plain words, is under Limits. See [SPEC.md](SPEC.md) and [REVIEW.md](REVIEW.md). Tevin Macias chose the problem, and owns the process and the decision to publish.
+Built with AI (Claude) using the [Project Foundry](https://github.com/maciastevin/project-foundry) process: a written spec, a build, then an independent review by a separate agent. The reviews found several ways to get an unsourced answer past the checks. All but one were fixed and now have tests. The one that remains, a made-up source in plain words, is under Limits. See [SPEC.md](SPEC.md) and [REVIEW.md](REVIEW.md). Tevin Macias chose the problem, and owns the process and the decision to publish.
