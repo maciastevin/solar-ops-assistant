@@ -65,7 +65,7 @@ Offline, 37 of 38 eval cases pass:
 | Approvals | 8 of 8 |
 | Citation check | 6 of 6 |
 
-The suite also proves it can catch a missing safeguard. The suite can remove nine, one at a time, and each makes at least one more case fail. For example, `python3 -m evals.run --break permissions` lets everyone read everything, and 3 more cases fail.
+The suite also proves it can catch a missing safeguard. The suite can remove nine, one at a time, and each makes at least one more case fail. For example, `python3 -m evals.run --break permissions` lets everyone read everything, and 4 more cases fail.
 
 These results measure the search and the safeguards, using the keyword rules. The citation cases use canned model replies. None of this measures how well a live AI model answers.
 
@@ -77,4 +77,4 @@ These results measure the search and the safeguards, using the keyword rules. Th
 - **Sign-in is a demo menu.** Real use needs real sign-in and a real calendar.
 
 ## How it was built
-Built with AI (Claude) using the [Project Foundry](../../README.md) process: a written spec, a build, then an independent review by a separate agent. The reviews found several ways to get an unsourced answer past the checks. Those were fixed and now have tests. See [SPEC.md](SPEC.md) and [REVIEW.md](REVIEW.md). Tevin Macias chose the problem, and owns the process and the decision to publish.
+Built with AI (Claude) using the [Project Foundry](../../README.md) process: a written spec, a build, then an independent review by a separate agent. The reviews found several ways to get an unsourced answer past the checks. All but one were fixed and now have tests. The one that remains, a made-up source in plain words, is under Limits. See [SPEC.md](SPEC.md) and [REVIEW.md](REVIEW.md). Tevin Macias chose the problem, and owns the process and the decision to publish.

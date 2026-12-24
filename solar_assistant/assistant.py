@@ -12,7 +12,7 @@ from .tools import SPECS, Tools, describe
 DATA = Path(__file__).parent.parent / "data"
 CITATION = re.compile(r"\[([a-z0-9-]+#[a-z0-9-]+)\]")
 # Left over after real citations are removed: a malformed citation, or a claim about a specific job.
-NOT_ALLOWED = re.compile(r"[\[\]#]|\bJ-?\d+", re.I)
+NOT_ALLOWED = re.compile(r"[\[\]#]|(?<![a-z])j(ob)?[\W_]{0,3}\d", re.I)
 # Can't connect, dropped partway, or a reply that isn't in the expected shape.
 MODEL_ERRORS = (OSError, http.client.HTTPException, ValueError, KeyError, TypeError)
 OUTAGE = "The AI model stopped responding before it finished."

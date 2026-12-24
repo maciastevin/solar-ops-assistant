@@ -104,7 +104,8 @@ class AnswerChecks(unittest.TestCase):
     def test_near_miss_citations_are_blocked(self):
         good = "No. [warranty#what-is-not-covered]"
         for extra in (" Also [Margins#Margin-Targets]", " Also [margins]", "\nMargins are 28 percent.",
-                      " (margins#margin-targets)", " [margins#margin-targets", " J-1043 is booked."):
+                      " (margins#margin-targets)", " [margins#margin-targets", " J-1043 is booked.",
+                      " _J-1043_ is booked.", " J\u20111043 is booked.", " Job 1043 is booked."):
             app = Assistant(scripted(SEARCH, [{"type": "text", "text": good + extra}]))
             self.assertEqual(app.ask("maya", "hail?")["answer"], CANNOT_VERIFY)
 
