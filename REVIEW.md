@@ -1,27 +1,31 @@
 # Review: Solar Ops Assistant
 
-Final check, 2026-12-24, by the same reviewer as the third and fourth reviews, who did not build the project. No code was changed.
+Check after the move to its own repo, 2026-12-24, by an AI agent that did not build the project. The app already passed an earlier review. No code was changed during this one.
 
 ## What I ran
-- The README steps from a fresh git clone, in Chrome, with no API key. All three "Try it" steps work.
-- All 22 unit tests, on Python 3.13, 3.12 and 3.11. The evals (37 of 38) and all nine `--break` options, which each fail the suite as they should.
-- About 35 model sentences aimed at the citation and job number checks, and 320 searches as all five users.
-- Both screenshots. I recreated them and they match exactly.
-- In the fourth review, on code that has changed very little since: 20 safeguards removed one at a time, simulated model failures, forged web requests, and 40 approvals at once.
+**What changed since the last review:** only the README's clone commands and Project Foundry link, a new `.gitignore`, and a new test workflow. The app, tests, evals, data and screenshots are identical to the version that passed.
 
-**Not tested:** live Claude, a real model outage, and Python 3.10.
+**In this review, from a fresh local clone with no API key:**
+- All 22 unit tests, on Python 3.11, 3.12 and 3.13. All pass.
+- The evals: 37 of 38 pass, matching the README's table. The one failure is the one the README names.
+- All nine `--break` options. Each makes at least one more case fail. With permissions off, 4 more fail, as the README says.
+- The three "Try it" steps in Chrome. All work.
+- Web requests from the wrong people. Sales, crew and finance can't approve a visit, and neither can a manager who also asked for it.
+- Eight safeguards removed from the code, one at a time, in scratch copies. The tests failed every time.
+- The workflow's two commands, on the Python version it names (3.12). Both succeed.
+- A search of every file and commit for keys, private names and the old folder location. No keys or private names. The old location appears only in earlier versions of the README.
+
+**From earlier reviews, not repeated:** about 35 model sentences aimed at the citation check, 320 searches as all five users, 20 safeguards removed, simulated model failures, 40 approvals at once, and recreating both screenshots.
+
+**Not tested:**
+- The README's two GitHub links and the workflow running on GitHub. Both repos are still private, and this one is empty.
+- Live Claude, a real model outage, and Python 3.10.
 
 ## Findings
+Nothing new is wrong with the app. Two small issues from the last review are still there.
 
-### From the last review
-1. Job numbers getting past the check: **fixed.** Italics, other dashes, "J 1043" and "job 1043" are now blocked. Putting the old rule back makes a test fail.
-2. Out-of-date number in the README: **fixed.** It says 4 more cases fail, and 4 do.
-3. "Those were fixed" was too broad: **fixed.** The README names the one that remains.
-4. Long words stretching the manager's page: **fixed** at phone and desktop width.
-
-### Still open, both small
 **1. Low: the job number check can block a correct answer.**
-A sourced sentence such as "On every job, 2 people must be on site" is refused, because "job" is followed by a number. It fails safely, and none of the current documents trigger it. A live model's own wording might. From the project folder:
+A sourced sentence such as "On every job, 2 people must be on site" is refused, because "job" is followed by a number. It fails safely. The last review found that none of the current documents trigger it, but a live model's own wording might. From the project folder:
 ```bash
 python3 -B -c '
 from solar_assistant.assistant import Assistant
@@ -30,7 +34,9 @@ print(Assistant.check_citations(text, {"roof-safety#before-climbing": 1}) or "bl
 ```
 
 **2. Low: a model could still name a job another way.**
-"Job number 1043" or the customer's name gets through if the paragraph has a real citation. The README's Limits already warn that a model could wrongly say a visit is booked. The calendar and approval list stay correct.
+"Job number 1043 is booked" gets through if the paragraph has a real citation. To see it, put that sentence in the command above. The README's Limits already warn that a model could wrongly say a visit is booked. The calendar and approval list stay correct.
+
+**To check when publishing:** the clone command and the Project Foundry link only work for other people once both repos are public.
 
 ## Acceptance criteria
 1. Restricted sections never reach the model: **met.**
@@ -41,9 +47,9 @@ print(Assistant.check_citations(text, {"roof-safety#before-climbing": 1}) or "bl
 6. Runs with no API key and nothing to install beyond Python: **met.**
 
 ## Reviewed version
-`60e161394ebc539b`
+`a543ae4a2cee9bfc`
 
 ## Verdict
 Pass
 
-I found nothing that contradicts an acceptance criterion or a README claim. The main thing still unproven is how it behaves with a live AI model, and the README says so.
+Nothing I tested contradicts an acceptance criterion or a README claim. The main thing still unproven is how it behaves with a live AI model, and the README says so.
