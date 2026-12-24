@@ -1,0 +1,15 @@
+{
+ "users": {
+  "maya": {"name": "Maya", "role": "sales", "title": "Sales rep"},
+  "luis": {"name": "Luis", "role": "crew", "title": "Install crew"},
+  "dana": {"name": "Dana", "role": "ops", "title": "Operations manager"},
+  "omar": {"name": "Omar", "role": "ops", "title": "Operations manager"},
+  "priya": {"name": "Priya", "role": "finance", "title": "Finance"}
+ },
+ "jobs": {
+  "J-1042": {"customer": "Alder residence", "stage": "Awaiting permission to operate", "system_kw": 8.2, "contract_usd": 24600},
+  "J-1043": {"customer": "Birch residence", "stage": "Site survey needed", "system_kw": 6.4, "contract_usd": 19800},
+  "J-1044": {"customer": "Cedar residence", "stage": "Install scheduled", "system_kw": 10.5, "contract_usd": 31200}
+ },
+ "slots": ["2027-01-12 AM", "2027-01-12 PM", "2027-01-13 AM"]
+}

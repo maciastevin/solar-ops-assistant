@@ -1,0 +1,19 @@
+{
+  "name": "Solar Ops Assistant",
+  "does": "Answers staff questions from company documents, respects who may see what, and asks a manager before it books anything.",
+  "kind": "agent",
+  "size": "demo",
+  "stage": "review",
+  "test": [
+    "python3",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "tests",
+    "-t",
+    "."
+  ],
+  "approved_by": null,
+  "approved_version": null
+}

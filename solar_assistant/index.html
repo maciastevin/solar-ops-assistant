@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Solar Ops Assistant</title>
+<style>
+:root{--bg:#f3f5f1;--card:#fff;--ink:#1d2a25;--soft:#5b6963;--line:#d8dfd9;--green:#1f5d49;--tint:#e4eee8;--warn:#fff3d6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px 24px;background:var(--card);border-bottom:1px solid var(--line)}
+h1{font-size:18px;margin:0}h2{font-size:15px;margin:0 0 10px}small,.soft{color:var(--soft);font-size:14px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;max-width:1120px;margin:20px auto;padding:0 16px}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px}
+aside{display:grid;gap:20px;align-content:start}
+#chat{min-height:330px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:85%;white-space:pre-line;padding:10px 14px;border-radius:10px;overflow-wrap:anywhere}.me{align-self:flex-end;background:var(--green);color:#fff}.bot{background:var(--tint)}
+details{margin-top:8px;font-size:14px}summary{cursor:pointer;color:var(--green)}
+form{display:flex;gap:8px;margin-top:16px}input,select,button{font:inherit;padding:9px 12px;border-radius:8px;border:1px solid #9aa8a0;background:#fff;color:var(--ink)}
+input{flex:1;min-width:0}button{cursor:pointer}button.go{background:var(--green);color:#fff;border-color:var(--green)}
+.tries{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.tries button{font-size:14px;padding:6px 10px;border-color:var(--line)}
+.item{padding:10px 0;border-top:1px solid var(--line);font-size:14px}.pending{background:var(--warn);border:0;border-radius:8px;padding:12px;margin-bottom:8px}
+.pending div{display:flex;gap:8px;margin-top:8px}:focus-visible{outline:3px solid #d99a1c;outline-offset:2px}
+@media(max-width:800px){main{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<header><div><h1>Solar Ops Assistant</h1><small>Sunfield Solar is fictional. Model: <span id="model"></span></small></div>
+<label>Signed in as <select id="who"></select></label></header>
+<main><section><div id="chat" aria-live="polite"></div>
+<form id="ask"><input id="text" aria-label="Your question" placeholder="Ask about a job, policy or site visit" autocomplete="off"><button class="go">Ask</button></form>
+<div class="tries" id="tries"></div></section>
+<aside><section><h2>Waiting for approval</h2><div id="pending"></div></section>
+<section><h2>Booked visits</h2><div id="visits"></div></section>
+<section id="auditbox"><h2>Audit log</h2><div id="audit"></div></section></aside></main>
+<script>
+const $=id=>document.getElementById(id);let users={};
+const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n};
+const api=async(path,body)=>{const r=await fetch(path,{method:body?'POST':'GET',headers:{'x-demo-user':$('who').value,'content-type':'application/json'},body:body&&JSON.stringify(body)});const d=await r.json();if(!r.ok)throw Error(d.error);return d};
+const TRY=['What is our target gross margin?','What does battery fault E31 mean?','Status of J-1042','Book a site visit for J-1043 on 2027-01-12 AM'];
+function say(text,cls){const n=el('div',text,'msg '+cls);$('chat').append(n);return n}
+async function refresh(){const s=await api('/api/state'),ops=users[$('who').value].role==='ops';
+ $('pending').replaceChildren(...(s.pending.length?s.pending.map(r=>{const n=el('div',`${r.job}, ${r.slot}. Asked by ${users[r.requested_by].name}.`,'pending');
+  if(ops&&r.requested_by!==$('who').value){const row=el('div');[['Approve',true],['Decline',false]].forEach(([t,ok])=>{const b=el('button',t,ok?'go':'');b.onclick=async()=>{try{await api('/api/decide',{id:r.id,approve:ok})}catch(e){say(e.message,'bot')}refresh()};row.append(b)});n.append(row)}return n}):[el('span','Nothing waiting.','soft')]));
+ $('visits').replaceChildren(...(s.visits.length?s.visits.map(v=>el('div',`${v.slot}: ${v.job}`,'item')):[el('span','No visits booked.','soft')]));
+ $('auditbox').hidden=!ops;$('audit').replaceChildren(...s.audit.slice(0,6).map(a=>el('div',`${users[a.user].name}: ${a.event.replace('_',' ')}`,'item')))}
+async function ask(text){say(text,'me');try{const r=await api('/api/ask',{text});const n=say(r.answer,'bot');
+ r.sources.forEach(s=>{const d=el('details');d.append(el('summary',`Source: ${s.title}, ${s.section}`),el('div',s.text));n.append(d)});
+ if(r.trace.length){const d=el('details');d.append(el('summary','What it did'),el('div',r.trace.map(t=>t.tool+' '+JSON.stringify(t.input)).join('\n')));n.append(d)}
+ }catch(e){say(e.message,'bot')}refresh()}
+$('ask').onsubmit=e=>{e.preventDefault();const t=$('text').value.trim();if(t){$('text').value='';ask(t)}};
+TRY.forEach(t=>{const b=el('button',t);b.onclick=()=>ask(t);$('tries').append(b)});
+$('who').onchange=()=>{$('chat').replaceChildren();refresh()};
+(async()=>{const d=await(await fetch('/api/users')).json();users=d.users;$('model').textContent=d.model;
+ for(const[k,u]of Object.entries(users)){const o=el('option',`${u.name}, ${u.title}`);o.value=k;$('who').append(o)}refresh()})();
+</script></body></html>
