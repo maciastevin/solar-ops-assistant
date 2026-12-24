@@ -17,9 +17,9 @@ People get an answer they can check, and managers keep control of the calendar. 
 ## Acceptance criteria
 1. A restricted section never reaches the model for a role that can't read it.
 2. A policy answer with a missing or made-up citation is not shown.
-3. Nothing reaches the calendar without approval from an operations manager other than the requester.
+3. Nothing reaches the calendar without approval from an operations manager who didn't ask for it.
 4. Rules are checked again at approval time.
-5. Removing the permission filter, the approval step or any approval rule makes the evals fail.
+5. Removing the permission filter, the citation check, the approval step or any approval rule makes the evals fail.
 6. It runs with no API key and no installs.
 
 ## Out of scope

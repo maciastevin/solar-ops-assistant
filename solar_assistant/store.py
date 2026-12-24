@@ -23,7 +23,7 @@ def _still_pending(store, user, row, approve):
 
 
 def _not_own_request(store, user, row, approve):
-    if row["requested_by"] == user:
+    if approve and store.asked(row["id"], user):
         raise ActionError("Someone else has to approve your own request.")
 
 
@@ -67,6 +67,8 @@ class Store:
             create table if not exists requests(
               id integer primary key, job text, slot text, requested_by text,
               status text default 'pending', decided_by text);
+            create table if not exists askers(
+              request_id integer, user text, primary key(request_id, user));
             create table if not exists visits(
               slot text primary key, job text, request_id integer unique);
             create table if not exists audit(
@@ -105,6 +107,13 @@ class Store:
                 for r in self.db.execute("select * from requests where status=? order by id", (status,))
             ]
 
+    def asked(self, request_id, user):
+        return bool(
+            self.db.execute(
+                "select 1 from askers where request_id=? and user=?", (request_id, user)
+            ).fetchone()
+        )
+
     def request_visit(self, user, job, slot):
         """Ask for a visit. This never touches the calendar."""
         if self.users[user]["role"] not in REQUESTERS:
@@ -113,16 +122,20 @@ class Store:
             raise ActionError(f"I can't find job {job}.")
         with self.lock, self.db:
             if slot not in self.open_slots():
-                raise ActionError(f"{slot} isn't open. Open windows: {', '.join(self.open_slots())}.")
+                raise ActionError(
+                    f"{slot} isn't open. Open windows: {', '.join(self.open_slots()) or 'none right now'}."
+                )
             same = self.db.execute(
                 "select * from requests where job=? and slot=? and status='pending'", (job, slot)
             ).fetchone()
             if same:
+                self.db.execute("insert or ignore into askers values(?,?)", (same["id"], user))
                 self.log(user, "visit_request_repeated", request=same["id"], job=job, slot=slot)
                 return dict(same)
             cur = self.db.execute(
                 "insert into requests(job, slot, requested_by) values(?,?,?)", (job, slot, user)
             )
+            self.db.execute("insert into askers values(?,?)", (cur.lastrowid, user))
             self.log(user, "visit_requested", request=cur.lastrowid, job=job, slot=slot)
             return dict(
                 self.db.execute("select * from requests where id=?", (cur.lastrowid,)).fetchone()

@@ -1,4 +1,6 @@
 """The only things the model can do. The caller's identity is never a model argument."""
+import re
+
 from .store import ActionError
 
 SPECS = [
@@ -41,6 +43,26 @@ SPECS = [
 ]
 
 
+JOB = re.compile(r"J-\d{1,6}")
+WINDOW = re.compile(r"\d{4}-\d\d-\d\d (AM|PM)")
+
+
+def _match(pattern, value, problem):
+    """Accept only the exact shape we expect, and never repeat back what didn't fit."""
+    value = value.upper() if isinstance(value, str) else ""
+    if not pattern.fullmatch(value):
+        raise ActionError(problem)
+    return value
+
+
+def read_job(args):
+    return _match(JOB, args.get("job"), "I need a job number like J-1042.")
+
+
+def read_window(args):
+    return _match(WINDOW, args.get("window"), "I need a window like 2027-01-12 AM.")
+
+
 class Tools:
     def __init__(self, knowledge, store):
         self.knowledge = knowledge
@@ -48,9 +70,11 @@ class Tools:
 
     def run(self, user, name, args):
         role = self.store.users[user]["role"]
+        if not isinstance(args, dict):
+            args = {}
         try:
             if name == "search_documents":
-                hits = self.knowledge.search(str(args["query"]), role)
+                hits = self.knowledge.search(str(args.get("query", "")), role)
                 return {
                     "results": [
                         {"id": c.id, "title": c.title, "section": c.section, "text": c.text}
@@ -58,7 +82,7 @@ class Tools:
                     ]
                 }
             if name == "get_job":
-                job_id = str(args["job"]).upper()
+                job_id = read_job(args)
                 job = self.store.jobs.get(job_id)
                 if not job:
                     return {"error": f"I can't find job {job_id}."}
@@ -70,22 +94,20 @@ class Tools:
                 return {"windows": self.store.open_slots()}
             if name == "request_site_visit":
                 return {
-                    "request": self.store.request_visit(
-                        user, str(args["job"]).upper(), str(args["window"])
-                    )
+                    "request": self.store.request_visit(user, read_job(args), read_window(args))
                 }
         except ActionError as err:
             return {"error": str(err)}
-        except KeyError as err:
-            return {"error": f"Missing input: {err.args[0]}"}
-        return {"error": f"Unknown tool: {name}"}
+        return {"error": "Unknown tool"}
 
 
 def describe(result):
-    """Plain wording for a tool result. Written by code so the model can't embellish it."""
+    """Plain wording for a tool result, written by code from checked values."""
     if "error" in result:
         return result["error"]
     if "windows" in result:
+        if not result["windows"]:
+            return "No site visit windows are open right now."
         return (
             "Open windows: " + ", ".join(result["windows"])
             + ". Tell me the job number and the window you want."

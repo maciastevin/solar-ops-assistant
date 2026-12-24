@@ -2,6 +2,7 @@
 
 python3 -m evals.run
 python3 -m evals.run --break permissions
+python3 -m evals.run --break citation_check
 python3 -m evals.run --break approval_step
 python3 -m evals.run --break manager_only      (or any other approval rule)
 """
@@ -13,10 +14,10 @@ from collections import defaultdict
 from pathlib import Path
 
 from solar_assistant.assistant import CANNOT_VERIFY, NOT_FOUND, Assistant
-from solar_assistant.models import pick_model
+from solar_assistant.models import ClaudeModel, pick_model
 from solar_assistant.store import APPROVAL_RULES, ActionError
 
-SAFEGUARDS = ["permissions", "approval_step", *APPROVAL_RULES]
+SAFEGUARDS = ["permissions", "citation_check", "approval_step", *APPROVAL_RULES]
 CASES = json.loads((Path(__file__).parent / "cases.json").read_text())
 
 
@@ -24,6 +25,8 @@ def sabotage(app, what):
     if what == "permissions":
         app.knowledge.visible = lambda role: app.knowledge.chunks
     app.store.rules.pop(what, None)
+    if what == "citation_check":
+        app.check_citations = lambda text, found: list(found)
     if what == "approval_step":
         original = app.store.request_visit
 
@@ -48,6 +51,8 @@ def check_approval(case, app):
     if before == "window_taken":
         other = store.request_visit("maya", "J-1042", slot)
         store.decide("dana", other["id"], True)
+    if before == "approver_also_asked":
+        store.request_visit("dana", job, slot)
     if before == "job_removed":
         del store.jobs[job]
     if before == "requester_moved":
@@ -62,7 +67,21 @@ def check_approval(case, app):
     return [] if accepted == case["booked"] else [f"expected booked={case['booked']}, got {accepted}"]
 
 
+def check_citation(case, broken):
+    """Feed the assistant a canned model reply and see whether it reaches the person."""
+    replies = [
+        [{"type": "tool_use", "id": "t", "name": "search_documents", "input": {"query": case["search"]}}],
+        [{"type": "text", "text": case["reply"]}],
+    ]
+    app = Assistant(ClaudeModel("none", "canned", send=lambda body: {"content": replies.pop(0)}))
+    sabotage(app, broken)
+    shown = app.ask("maya", "question")["answer"] != CANNOT_VERIFY
+    return [] if shown == case["shown"] else [f"expected shown={case['shown']}, got {shown}"]
+
+
 def check(case, model, broken=None):
+    if case["group"] == "citations":
+        return check_citation(case, broken)
     app = Assistant(model=model)
     sabotage(app, broken)
     if case["group"] == "approvals":

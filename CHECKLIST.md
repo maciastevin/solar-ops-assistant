@@ -4,7 +4,7 @@ Finish each line with ` -> ` and proof (`[x]`) or why it doesn't apply (`[-]`).
 
 - [x] Runs from a fresh copy by following the README, with nothing left out -> README Try it, standard library only
 - [x] Keys and passwords stay out of the code and out of git history -> key is read from ANTHROPIC_API_KEY; .env is git-ignored
-- [x] Every input from a person, file, network or model is checked before use -> server.py checks types and size; tools.py checks model inputs; test_bad_input
+- [x] Every input from a person, file, network or model is checked before use -> server.py checks types and size; tools.py checks the format of model inputs; test_bad_input and test_model_cannot_speak_through_a_tool_input
 - [x] Automated tests cover the main path and the worst failure -> tests/test_app.py and evals/run.py
 - [x] Errors tell the person what happened and what to do next -> store.py ActionError messages; server.py model outage message
 - [x] Dependencies are few, pinned, and have licenses that allow this use -> none beyond Python
@@ -14,6 +14,6 @@ Finish each line with ` -> ` and proof (`[x]`) or why it doesn't apply (`[-]`).
 - [x] Anything hard to undo waits for a person to approve it -> store.py request_visit() then decide(); evals group approvals
 - [x] Text from documents, web pages and tools is treated as data, not instructions -> system prompt says so; the real limits are the citation check, permission filter and approval step
 - [x] Steps, time and spending per run have hard limits -> 5 steps, 60 second timeout, 1,024 output tokens per step
-- [x] Evals cover right answers, refusals, permissions and actions -> evals/cases.json, five groups
+- [x] Evals cover right answers, refusals, permissions and actions -> evals/cases.json, six groups
 - [x] Removing a safeguard makes the evals fail -> test_suite_notices_every_missing_safeguard
 - [x] What the agent did can be traced afterwards -> audit log and the What it did panel

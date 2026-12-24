@@ -1,4 +1,5 @@
 import json
+import socket
 import threading
 import unittest
 import urllib.error
@@ -43,6 +44,13 @@ class Approvals(unittest.TestCase):
 
     def test_no_self_approval(self):
         r = self.store.request_visit("dana", "J-1043", SLOT)
+        with self.assertRaises(ActionError):
+            self.store.decide("dana", r["id"], True)
+        self.store.decide("omar", r["id"], True)
+
+    def test_asking_too_means_you_cannot_approve(self):
+        r = self.store.request_visit("maya", "J-1043", SLOT)
+        self.store.request_visit("dana", "J-1043", SLOT)
         with self.assertRaises(ActionError):
             self.store.decide("dana", r["id"], True)
         self.store.decide("omar", r["id"], True)
@@ -94,7 +102,8 @@ class AnswerChecks(unittest.TestCase):
 
     def test_near_miss_citations_are_blocked(self):
         good = "No. [warranty#what-is-not-covered]"
-        for extra in (" Also [Margins#Margin-Targets]", " Also [margins]", "\nMargins are 28 percent."):
+        for extra in (" Also [Margins#Margin-Targets]", " Also [margins]", "\nMargins are 28 percent.",
+                      " (margins#margin-targets)", " [margins#margin-targets", " J-1043 is booked."):
             app = Assistant(scripted(SEARCH, [{"type": "text", "text": good + extra}]))
             self.assertEqual(app.ask("maya", "hail?")["answer"], CANNOT_VERIFY)
 
@@ -103,6 +112,34 @@ class AnswerChecks(unittest.TestCase):
             call = [{"type": "tool_use", "id": "t1", "name": name, "input": args}]
             app = Assistant(scripted(call, [{"type": "text", "text": "The warranty is 50 years."}]))
             self.assertNotIn("50 years", app.ask("maya", "warranty?")["answer"])
+
+    def test_model_cannot_speak_through_a_tool_input(self):
+        claim = "The warranty is 50 years"
+        for name, args in (
+            ("get_job", {"job": f"J-1. {claim}"}),
+            ("get_job", {"job": [claim]}),
+            ("request_site_visit", {"job": "J-1042", "window": claim}),
+            ("request_site_visit", [claim]),
+        ):
+            app = Assistant(scripted([{"type": "tool_use", "id": "t", "name": name, "input": args}],
+                                     [{"type": "text", "text": ""}]))
+            answer = app.ask("maya", "warranty?")["answer"]
+            self.assertNotIn(claim.lower(), answer.lower())
+            self.assertIn("I need a", answer)
+
+    def test_outage_still_reports_a_request(self):
+        visit = [{"type": "tool_use", "id": "t0", "name": "request_site_visit",
+                  "input": {"job": "J-1043", "window": SLOT}}]
+        replies = [visit]
+
+        def send(body):
+            if not replies:
+                raise OSError("down")
+            return {"content": replies.pop(0)}
+
+        answer = Assistant(ClaudeModel("k", "m", send=send)).ask("maya", "book it")["answer"]
+        self.assertIn("stopped responding", answer)
+        self.assertIn("isn't booked until", answer)
 
     def test_blocked_answer_still_reports_a_request(self):
         visit = [{"type": "tool_use", "id": "t0", "name": "request_site_visit",
@@ -170,6 +207,9 @@ class Web(unittest.TestCase):
         self.assertEqual(self.call("/api/decide", {"id": 1, "approve": "true"}, "dana")[0], 400)
         self.assertEqual(self.call("/api/decide", {"id": float("inf"), "approve": True}, "dana")[0], 400)
         self.assertEqual(self.call("/api/state")[1]["audit"], [])
+        with socket.create_connection(("127.0.0.1", self.server.server_port), timeout=5) as s:
+            s.sendall(b"POST /api/ask HTTP/1.1\r\nx-demo-user: maya\r\ncontent-length: -1\r\n\r\n")
+            self.assertIn(b"400", s.recv(100))
 
 
 if __name__ == "__main__":

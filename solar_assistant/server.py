@@ -52,6 +52,8 @@ def make_handler(app):
                 return self.send(401, {"error": "Pick a demo user first."})
             try:
                 size = int(self.headers.get("content-length", 0))
+                if size < 0:
+                    return self.send(400, {"error": "Bad request"})
                 if size > 10_000:
                     return self.send(413, {"error": "That message is too long."})
                 body = json.loads(self.rfile.read(size))

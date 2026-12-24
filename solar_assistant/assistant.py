@@ -9,7 +9,10 @@ from .store import Store
 from .tools import SPECS, Tools, describe
 
 DATA = Path(__file__).parent.parent / "data"
-BRACKETS = re.compile(r"\[([^\]]*)\]")
+CITATION = re.compile(r"\[([a-z0-9-]+#[a-z0-9-]+)\]")
+# Left over after real citations are removed: a malformed citation, or a claim about a specific job.
+NOT_ALLOWED = re.compile(r"[\[\]#]|\bJ-?\d+", re.I)
+OUTAGE = "The AI model stopped responding before it finished."
 KNOWN_TOOLS = {spec["name"] for spec in SPECS}
 NOT_FOUND = "I can't find that in the documents you have access to."
 CANNOT_VERIFY = "I couldn't back that answer up with a document you can access, so I'm not going to guess."
@@ -29,8 +32,15 @@ class Assistant:
         trace, found = [], {}
         text_out = ""
         self.store.log(user, "question", text=text)
+        outage = False
         for _ in range(self.max_steps):
-            turn = self.model.reply(messages, SPECS)
+            try:
+                turn = self.model.reply(messages, SPECS)
+            except OSError:
+                if not trace:
+                    raise
+                outage = True  # something may already have happened, so still report it below
+                break
             calls = turn.get("calls") or []
             if not calls:
                 text_out = turn["text"]
@@ -52,7 +62,7 @@ class Assistant:
                 )
             messages.append({"role": "user", "content": results})
 
-        # Facts from other tools are worded by code, so they always show and are never embellished.
+        # Facts from other tools are worded by code, from checked values, and always shown.
         facts = [
             describe(t["result"])
             for t in trace
@@ -60,14 +70,19 @@ class Assistant:
         ]
         cited = self.check_citations(text_out, found)
         if cited:
-            parts = [BRACKETS.sub("", text_out).strip()]
+            outcome, parts = "sourced", [CITATION.sub("", text_out).strip()]
+        elif outage:
+            outcome, parts = "outage", [OUTAGE]
         elif found or not trace:
-            parts = [CANNOT_VERIFY]
+            outcome, parts = "blocked", [CANNOT_VERIFY]
         elif facts:
-            parts = []
+            outcome, parts = "facts", []
         else:
-            parts = [NOT_FOUND]
-        self.store.log(user, "answer", tools=[t["tool"] for t in trace], cited=cited)
+            outcome, parts = "not_found", [NOT_FOUND]
+        # The answer's text stays out of the log: managers read it, and may not be allowed to see it.
+        self.store.log(
+            user, "answer", outcome=outcome, tools=[t["tool"] for t in trace], cited=cited
+        )
         return {
             "answer": "\n".join(parts + list(dict.fromkeys(facts))),
             "sources": [found[c] for c in cited],
@@ -79,8 +94,9 @@ class Assistant:
         """Return the sources only if every paragraph cites one that was really retrieved."""
         cited = []
         for paragraph in filter(str.strip, text.splitlines()):
-            ids = BRACKETS.findall(paragraph)
-            if not ids or any(i not in found for i in ids):
+            ids = CITATION.findall(paragraph)
+            rest = CITATION.sub("", paragraph)
+            if not ids or any(i not in found for i in ids) or NOT_ALLOWED.search(rest):
                 return []
             cited += ids
         return list(dict.fromkeys(cited))

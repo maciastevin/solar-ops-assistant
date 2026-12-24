@@ -31,7 +31,7 @@ input{flex:1;min-width:0}button{cursor:pointer}button.go{background:var(--green)
 const $=id=>document.getElementById(id);let users={};
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n};
 const api=async(path,body)=>{const r=await fetch(path,{method:body?'POST':'GET',headers:{'x-demo-user':$('who').value,'content-type':'application/json'},body:body&&JSON.stringify(body)});const d=await r.json();if(!r.ok)throw Error(d.error);return d};
-const TRY=['What is our target gross margin?','What does battery fault E31 mean?','Status of J-1042','Book a site visit for J-1043 on 2027-01-12 AM'];
+const TRY=['What is our target gross margin?','Is hail damage covered?','Status of J-1042','Book a site visit for J-1043 on 2027-01-12 AM'];
 function say(text,cls){const n=el('div',text,'msg '+cls);$('chat').append(n);return n}
 async function refresh(){const s=await api('/api/state'),ops=users[$('who').value].role==='ops';
  $('pending').replaceChildren(...(s.pending.length?s.pending.map(r=>{const n=el('div',`${r.job}, ${r.slot}. Asked by ${users[r.requested_by].name}.`,'pending');

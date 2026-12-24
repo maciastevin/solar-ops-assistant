@@ -25,11 +25,11 @@ Documents list the roles that may read them. Jobs and people are in `data/compan
 ## Security
 - **A person asks for something they can't see:** restricted sections are removed before search, so the model never gets them.
 - **The model claims to be someone else:** no tool accepts an identity.
-- **The model invents a policy:** every paragraph must cite a section that was really retrieved, or the answer is blocked.
-- **The model misreports a job or a request:** code writes those lines, not the model.
+- **The model invents a policy:** every paragraph must cite a section that was really retrieved, or the answer is blocked. Tool inputs must match an exact format and are never repeated back when they don't, so they can't carry a message.
+- **The model misreports a job or a request:** code writes those lines, and model text that names a job is blocked. A cited sentence that is wrong but names no job can still get through.
 - **Someone approves what they shouldn't:** six named rules run at the moment of approval.
 
 ## Failures
-- **Model is down:** the person sees "couldn't be reached", and the question is still logged.
+- **Model is down:** the person sees "couldn't be reached", and the question is still logged. If a visit was already requested, they're told that too.
 - **Model loops:** it stops after five steps.
 - **Two managers approve one window:** one succeeds, and the other is told it was taken.
