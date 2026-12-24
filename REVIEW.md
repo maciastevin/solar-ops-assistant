@@ -1,64 +1,49 @@
 # Review: Solar Ops Assistant
 
-Fourth review, 2026-12-24, by the same reviewer as the third, who did not build the project. No code was changed.
+Final check, 2026-12-24, by the same reviewer as the third and fourth reviews, who did not build the project. No code was changed.
 
 ## What I ran
 - The README steps from a fresh git clone, in Chrome, with no API key. All three "Try it" steps work.
-- All 22 unit tests, on Python 3.13, 3.12 and 3.11. The evals (37 of 38) and all nine `--break` options.
-- 20 scratch copies, each with one safeguard removed from the code. The tests caught every one.
-- 37 canned model replies that try to get around the checks or fail partway.
-- 320 searches as all five users, 17 direct web requests, and 40 approvals of one request at once.
+- All 22 unit tests, on Python 3.13, 3.12 and 3.11. The evals (37 of 38) and all nine `--break` options, which each fail the suite as they should.
+- About 35 model sentences aimed at the citation and job number checks, and 320 searches as all five users.
 - Both screenshots. I recreated them and they match exactly.
-- A search for keys and private names in the files and git history. None found.
+- In the fourth review, on code that has changed very little since: 20 safeguards removed one at a time, simulated model failures, forged web requests, and 40 approvals at once.
 
-**Not tested:** live Claude, a real model outage (I simulated one), and Python 3.10.
+**Not tested:** live Claude, a real model outage, and Python 3.10.
 
 ## Findings
 
 ### From the last review
-1. Job names in model text: **wording improved, still not quite true** (finding 1 below).
-2. Made-up source in plain words: **resolved by honest wording.** Criterion 2 now says what is checked, and the README lists the gap under Limits.
-3. Log on screen: **fixed.** It shows questions, sources, blocked answers and decisions.
-4. Raw tool inputs: **fixed.** ARCHITECTURE.md now says where they appear.
-5. A permission eval that couldn't fail: **fixed**, which made a README number out of date (finding 2 below).
-6. Unhelpful model errors: **fixed.**
-7. Protections with no test: **fixed.** All three now have one.
+1. Job numbers getting past the check: **fixed.** Italics, other dashes, "J 1043" and "job 1043" are now blocked. Putting the old rule back makes a test fail.
+2. Out-of-date number in the README: **fixed.** It says 4 more cases fail, and 4 do.
+3. "Those were fixed" was too broad: **fixed.** The README names the one that remains.
+4. Long words stretching the manager's page: **fixed** at phone and desktop width.
 
-### Open now, most serious first
-**1. Medium: some model text containing a job number like J-1043 is still shown.**
-The README says it is blocked. `_J-1043_` (written as italics) gets through, and so does `J‑1043` with a different dash, which looks the same on screen. The wording I suggested last time missed this. The calendar stays correct. From the project folder:
+### Still open, both small
+**1. Low: the job number check can block a correct answer.**
+A sourced sentence such as "On every job, 2 people must be on site" is refused, because "job" is followed by a number. It fails safely, and none of the current documents trigger it. A live model's own wording might. From the project folder:
 ```bash
-python3 -B - <<'PY'
+python3 -B -c '
 from solar_assistant.assistant import Assistant
-for job in ("J-1043", "_J-1043_", "J\u20111043"):
-    reply = f"Your visit for {job} is booked. [site-visits#booking-a-visit]"
-    print(job, "shown" if Assistant.check_citations(reply, {"site-visits#booking-a-visit": 1}) else "blocked")
-PY
+text = "On every job, 2 people must be on site. [roof-safety#before-climbing]"
+print(Assistant.check_citations(text, {"roof-safety#before-climbing": 1}) or "blocked")'
 ```
 
-**2. Medium: one number in the README is out of date.**
-It says that with `--break permissions`, "3 more cases fail". Run it and 4 more fail: 33 of 38 pass instead of 37.
-
-**3. Low: "Those were fixed and now have tests" is too broad.**
-The README says this about every way the reviews found to get an unsourced answer past the checks. The made-up source in plain words wasn't fixed. It's listed under Limits, so say that one remains.
-
-**4. Low: a long unbroken word stretches the manager's page.**
-The log now shows questions in full. Ask something with 300 letters and no spaces, or a very long link, and Dana's page becomes about 2,000 pixels too wide on a phone or a large screen. Chat messages already wrap correctly. The log needs the same style.
-
-**Held up:** no restricted section reached any role. Every wrong-user, forged or self approval was refused. 40 approvals at once booked one visit. Uncited paragraphs and made-up section ids were always blocked.
+**2. Low: a model could still name a job another way.**
+"Job number 1043" or the customer's name gets through if the paragraph has a real citation. The README's Limits already warn that a model could wrongly say a visit is booked. The calendar and approval list stay correct.
 
 ## Acceptance criteria
 1. Restricted sections never reach the model: **met.**
-2. Every paragraph cites a retrieved section, with no made-up section ids: **met.** The new wording is honest and matches the README.
+2. Every paragraph cites a retrieved section, with no made-up section ids: **met.**
 3. Nothing is booked without a different operations manager: **met**, within the demo sign-in.
 4. Rules are checked again at approval: **met.**
 5. Removing any listed safeguard makes the evals fail: **met.**
 6. Runs with no API key and nothing to install beyond Python: **met.**
 
 ## Reviewed version
-`d072546f8c383ea4`
+`60e161394ebc539b`
 
 ## Verdict
-Changes needed
+Pass
 
-Every acceptance criterion is met. Findings 1 to 3 are README sentences that aren't quite true, and each is a small fix.
+I found nothing that contradicts an acceptance criterion or a README claim. The main thing still unproven is how it behaves with a live AI model, and the README says so.
